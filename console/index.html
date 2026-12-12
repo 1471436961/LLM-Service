@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>LLM 服务 · 实验账本</title>
+<style>
+:root { color-scheme: light dark; font-family: "Inter", system-ui, sans-serif; }
+body { width: min(100% - 2rem, 65rem); margin: 2rem auto; }
+fieldset { margin: 1rem 0; border: 1px solid #777; border-radius: .5rem; padding: 1rem; }
+label { display: inline-grid; gap: .4rem; margin: .3rem .6rem .3rem 0; }
+input, select, button { padding: .55rem; font: inherit; }
+pre { padding: .75rem; border: 1px solid #777; border-radius: .3rem; overflow: auto; }
+small { display: block; }
+</style>
+</head>
+<body>
+<h1>实验账本</h1>
+<form id="auth">
+  <label>管理员密钥<input id="secret" type="password" autocomplete="off" required></label>
+  <button>连接</button>
+  <button type="button" id="signout">退出</button>
+</form>
+<p id="status" role="status"></p>
+<section id="panel" hidden>
+  <fieldset>
+    <legend>用户、余额与配额</legend>
+    <label>用户<select id="tenant"></select></label>
+    <label>名称<input id="name"></label>
+    <label>余额或调整额（微美元）<input id="balance" type="number" value="10000"></label>
+    <label>累计 token 上限<input id="tokens" type="number" value="10000"></label>
+    <label>RPM<input id="rpm" type="number" value="20"></label>
+    <label>并发上限<input id="concurrent" type="number" value="4"></label>
+    <label>调整原因<input id="reason"></label>
+    <div>
+      <button type="button" id="create">创建用户</button>
+      <button type="button" id="limits">保存配额</button>
+      <button type="button" id="enable">启用</button>
+      <button type="button" id="disable">停用</button>
+      <button type="button" id="credit">调整余额</button>
+    </div>
+    <pre id="account"></pre>
+  </fieldset>
+  <fieldset>
+    <legend>密钥</legend>
+    <label>密钥<select id="selectedKey"></select></label>
+    <label>名称<input id="keyName"></label>
+    <label>到期时间（可选）<input type="datetime-local" id="expiry"></label>
+    <div>
+      <button type="button" id="issue">签发</button>
+      <button type="button" id="rotate">轮换</button>
+      <button type="button" id="revoke">撤销</button>
+    </div>
+    <output id="oneTime"></output>
+    <button type="button" id="clearKey">清除本页密钥原文</button>
+  </fieldset>
+  <fieldset>
+    <legend>模型定价</legend>
+    <label>输入（微美元/token）<input id="inRate" type="number" min="0"></label>
+    <label>输出（微美元/token）<input id="outRate" type="number" min="0"></label>
+    <button type="button" id="price">创建新价格版本</button>
+    <pre id="rates"></pre>
+  </fieldset>
+  <fieldset>
+    <legend>用量与审计</legend>
+    <button type="button" id="refresh">刷新</button>
+    <button type="button" id="next">下一页用量</button>
+    <pre id="ledger"></pre>
+    <pre id="audit"></pre>
+  </fieldset>
+</section>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+let adminKey = "", model = "", cursor = null, tenants = [];
+const show = (id, value) => el(id).textContent = JSON.stringify(value, null, 2);
+const value = id => el(id).value;
+const number = id => Number(value(id));
+const tenantPath = () => "/admin/tenants/" + encodeURIComponent(value("tenant"));
+const keyPath = () => "/admin/keys/" + encodeURIComponent(value("selectedKey"));
+const expiry = () => value("expiry") ? new Date(value("expiry")).toISOString() : null;
+const limits = () => ({token_limit: number("tokens"), rpm_limit: number("rpm"), concurrency_limit: number("concurrent")});
+async function call(path, method = "GET", body, id) {
+  const headers = {Authorization: "Bearer " + adminKey};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (id) headers["Idempotency-Key"] = id;
+  const response = await fetch(path, {method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store"});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error?.message || "操作失败");
+  return result;
+}
+function select(id, rows, key, label) {
+  const prior = value(id);
+  el(id).replaceChildren(...rows.map(row => new Option(label(row), row[key])));
+  if (rows.some(row => row[key] === prior)) el(id).value = prior;
+}
+async function loadPrices() {
+  const rates = await call("/admin/pricing");
+  model = rates.model;
+  el("inRate").value = rates.input_micro_usd_per_token;
+  el("outRate").value = rates.output_micro_usd_per_token;
+  show("rates", rates);
+}
+async function loadUsage(next = false) {
+  if (!value("tenant")) return;
+  const query = new URLSearchParams({tenant_id: value("tenant"), limit: "20"});
+  if (next && cursor) query.set("cursor", cursor);
+  const report = await call("/admin/usage?" + query);
+  cursor = report.next_cursor;
+  el("next").disabled = !cursor;
+  show("ledger", report);
+}
+async function loadTenant() {
+  const item = tenants.find(row => row.tenant_id === value("tenant"));
+  show("account", item || {});
+  if (!item) return;
+  el("tokens").value = item.token_limit;
+  el("rpm").value = item.rpm_limit;
+  el("concurrent").value = item.concurrency_limit;
+  const rows = await call(tenantPath() + "/keys");
+  select("selectedKey", rows.items, "key_id", row => [row.name, row.masked_key, row.status, row.expires_at].filter(Boolean).join(" · "));
+  await loadUsage();
+  show("audit", await call("/admin/audit"));
+}
+async function refresh() {
+  tenants = (await call("/admin/tenants")).items;
+  select("tenant", tenants, "tenant_id", row => row.name + " · " + row.status);
+  await loadTenant();
+}
+const handle = fn => async event => {
+  event.preventDefault();
+  try { await fn(); el("status").textContent = "操作完成"; }
+  catch (error) { el("status").textContent = error.message; }
+};
+const click = (id, fn) => el(id).addEventListener("click", handle(fn));
+el("auth").addEventListener("submit", handle(async () => {
+  adminKey = value("secret");
+  el("secret").value = "";
+  await loadPrices();
+  await refresh();
+  el("panel").hidden = false;
+}));
+click("signout", () => {
+  adminKey = "";
+  el("panel").hidden = true;
+  for (const id of ["oneTime", "account", "ledger", "rates", "audit"]) el(id).textContent = "";
+  for (const id of ["tenant", "selectedKey"]) el(id).replaceChildren();
+});
+el("tenant").addEventListener("change", handle(loadTenant));
+click("refresh", refresh);
+click("next", () => loadUsage(true));
+click("create", async () => {
+  await call("/admin/tenants", "POST", {name: value("name"), balance_micro_usd: number("balance"), ...limits()});
+  await refresh();
+});
+const patch = async body => { await call(tenantPath(), "PATCH", body); await refresh(); };
+click("limits", () => patch(limits()));
+click("enable", () => patch({status:"active"}));
+click("disable", () => patch({status:"disabled"}));
+click("credit", async () => {
+  await call(tenantPath() + "/credits", "POST", {delta_micro_usd: number("balance"), reason: value("reason")}, crypto.randomUUID());
+  await refresh();
+});
+const reveal = async request => {
+  el("oneTime").textContent = (await request).api_key;
+  await refresh();
+};
+click("issue", () => reveal(call(tenantPath() + "/keys", "POST", {name: value("keyName"), expires_at: expiry()})));
+click("rotate", () => reveal(call(keyPath() + "/rotate", "POST", {expires_at: expiry()})));
+click("revoke", async () => { await call(keyPath() + "/revoke", "POST"); el("oneTime").textContent = ""; await refresh(); });
+click("clearKey", () => el("oneTime").textContent = "");
+click("price", async () => {
+  await call("/admin/pricing", "PUT", {model, input_micro_usd_per_token: number("inRate"), output_micro_usd_per_token: number("outRate")});
+  await loadPrices();
+});
+</script>
+</body>
+</html>

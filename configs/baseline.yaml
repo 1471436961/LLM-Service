@@ -1,0 +1,14 @@
+context_length: 4096
+dtype: bfloat16
+max_running_requests: 1
+max_total_tokens: 8192
+max_prefill_tokens: 4096
+mem_fraction_static: 0.8
+attention_backend: triton
+prefix_cache: false
+gateway_slots: 24
+gateway_queue: 48
+queue_timeout: 8
+request_timeout: 40
+cuda_graph: false
+sampling_defaults: openai
