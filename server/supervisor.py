@@ -164,8 +164,10 @@ def start(args, state, begun):
         env.setdefault(field, default)
     if env["HOST"] != "127.0.0.1" or not env["PORT"].isdecimal() or not 1 <= int(env["PORT"]) <= 65535:
         raise RuntimeError("Use HOST=127.0.0.1 and a valid TCP PORT")
-    if not env.get("API_KEY") or (env.get("ADMIN_API_KEY") and not env.get("KEY_HASH_SECRET")):
-        raise RuntimeError("Set API_KEY and, for management, configure ADMIN_API_KEY and KEY_HASH_SECRET")
+    if not env.get("API_KEY"):
+        raise RuntimeError("Set API_KEY before starting the service")
+    if not env.get("ADMIN_API_KEY") or not env.get("KEY_HASH_SECRET"):
+        print("Management disabled: configure ADMIN_API_KEY and KEY_HASH_SECRET together", file=sys.stderr)
     if env["API_KEY"] == env.get("ADMIN_API_KEY"):
         raise RuntimeError("API_KEY and ADMIN_API_KEY must be different")
     if env["BENCH_PROFILE"] not in ("baseline", "optimized") or not re.fullmatch("[a-f0-9]{40}", env["MODEL_REVISION"]):
@@ -178,7 +180,12 @@ def start(args, state, begun):
     config = ROOT / "configs" / (env["BENCH_PROFILE"] + ".yaml")
     parts = [env.get(k, "") for k in ("HOST", "PORT", "BENCH_PROFILE", "MODEL_ID", "MODEL_REVISION",
                                       "DATA_DIR", "ENGINE_BASE_URL", "HF_HOME", "LLM_CONTRACT_TEST")]
-    signature = hashlib.sha256(config.read_bytes() + json.dumps(parts).encode()).hexdigest()
+    source = hashlib.sha256(config.read_bytes() + json.dumps(parts).encode())
+    for folder, extension in (("server", "py"), ("agent", "py"), ("control_plane", "py"), ("migrations", "sql")):
+        for path in sorted((ROOT / folder).glob("*." + extension)):
+            source.update(path.read_bytes())
+    source.update((ROOT / ("requirements.lock" if args.contract_test else "requirements-gpu.lock")).read_bytes())
+    signature = source.hexdigest()
     # Credential changes require a restart. A keyed digest detects them without preserving the secrets.
     import hmac
     secret = env.get("KEY_HASH_SECRET") or env["API_KEY"]

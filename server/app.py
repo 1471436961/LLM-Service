@@ -21,6 +21,7 @@ from server.admission import Admission
 from server.config import ROOT, Settings
 from server.engine import Engine, protocol, read_usage
 from server.errors import ServiceError
+from server.metrics import gpu_memory
 
 
 LOG = logging.getLogger("uvicorn.error")
@@ -240,16 +241,17 @@ def factory():
         key = os.getenv("API_KEY", "")
         pepper = os.getenv("KEY_HASH_SECRET", "")
         admin = os.getenv("ADMIN_API_KEY", "")
-        if not key or key == admin or (admin and not pepper):
+        if not key or key == admin:
             raise RuntimeError("Configure API_KEY and distinct admin credentials with KEY_HASH_SECRET")
         if not pepper:
+            admin = None
             # Compatibility for callers provisioning only API_KEY. Keep the derivation
             # stable on restart, and disable the admin surface without its own secret.
             import hashlib
             pepper = hashlib.sha256(("inference-only:" + key).encode()).hexdigest()
         app.state.admin_key = admin or None
         if not admin:
-            LOG.warning("Management API disabled: ADMIN_API_KEY is unset")
+            LOG.warning("Management API disabled: set both ADMIN_API_KEY and KEY_HASH_SECRET")
         app.state.store = Store(settings.data_dir, settings.model, pepper, key)
         app.state.engine = Engine(settings)
         app.state.admission = Admission(*(settings.options[k] for k in
@@ -298,7 +300,9 @@ def factory():
 
     @app.get("/metrics")
     async def metrics(request: Request, _identity=Depends(user)):
-        return request.app.state.admission.snapshot()
+        counters = request.app.state.admission.snapshot()
+        counters["gpu_memory"] = None if settings.fixture else await gpu_memory()
+        return counters
 
     @app.get("/console")
     async def console():

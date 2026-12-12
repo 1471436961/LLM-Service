@@ -27,6 +27,11 @@ class Engine:
         self.client = httpx.AsyncClient(base_url=settings.engine_url, trust_env=False, timeout=10.0,
                                         limits=httpx.Limits(max_connections=200, max_keepalive_connections=64))
         self.tokenizer = None
+        if not settings.fixture:
+            from transformers import AutoTokenizer
+            self.tokenizer = AutoTokenizer.from_pretrained(
+                settings.model, revision=settings.revision, local_files_only=True,
+            )
 
     async def ready(self):
         try:
@@ -48,11 +53,6 @@ class Engine:
             if type(count) is not int or count < 1:
                 raise protocol()
             return count
-        if self.tokenizer is None:
-            from transformers import AutoTokenizer
-            self.tokenizer = AutoTokenizer.from_pretrained(
-                self.settings.model, revision=self.settings.revision, local_files_only=True,
-            )
         try:
             return len(self.tokenizer.apply_chat_template(payload["messages"], tokenize=True, add_generation_prompt=True))
         except (ValueError, TypeError) as exc:
