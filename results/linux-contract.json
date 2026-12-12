@@ -1,0 +1,29 @@
+{
+  "official_score": false,
+  "passed": true,
+  "commit_sha": "2735ef8b62d07c0a45e92f070f2bab37391ff80f",
+  "first_setup_s": 10.856,
+  "repeat_setup_s": 0.366,
+  "same_listener_pid": true,
+  "http_checks_exit": 0,
+  "issued_key_absent_from_data_and_logs": true,
+  "reservation_and_cancel": {
+    "admitted": 1,
+    "quota_rejections": 19,
+    "concurrency_rejected": true,
+    "abort_same_rid": true,
+    "status": "pending_reconciliation"
+  },
+  "recovery_unknown": {
+    "seconds": 13.295,
+    "cost_micro_usd": null,
+    "status": "reconciled_unknown"
+  },
+  "recovery_usage": {
+    "seconds": 10.571,
+    "cost_micro_usd": 500,
+    "status": "interrupted"
+  },
+  "missing_usage_rejected": true,
+  "fixture_survived_stop": true
+}

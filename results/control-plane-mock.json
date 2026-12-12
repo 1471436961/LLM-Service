@@ -1,0 +1,128 @@
+{
+  "schema": "credential-service-test/1",
+  "suite": "mock",
+  "commit_sha": "2735ef8b62d07c0a45e92f070f2bab37391ff80f",
+  "started_at": "2026-12-12T03:13:19.565933+00:00",
+  "finished_at": "2026-12-12T03:13:23.990733+00:00",
+  "checks": [
+    {
+      "test_id": "01_isolation",
+      "expected": "two tenants, four independently attributed calls",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "tenants": 2,
+        "keys": 4,
+        "attributed": 4
+      }
+    },
+    {
+      "test_id": "02_key_visibility",
+      "expected": "masked list and denied ordinary admin access",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "listing_masked": true,
+        "admin_rejected": true
+      }
+    },
+    {
+      "test_id": "03_rotate",
+      "expected": "new key works, history retained, old key rejected",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "old_http": 401,
+        "new_http": 200,
+        "history_preserved": true
+      }
+    },
+    {
+      "test_id": "04_revoke_expiry_disabled",
+      "expected": "401,401,403 and no charges",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": [
+        401,
+        401,
+        403
+      ]
+    },
+    {
+      "test_id": "05_billing",
+      "expected": "500 each for SSE and non-stream",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": [
+        500,
+        500
+      ]
+    },
+    {
+      "test_id": "06_idempotency",
+      "expected": "one charge for 20 retries and conflict on changed body",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "200": 1,
+        "409": 19,
+        "cost": 500
+      }
+    },
+    {
+      "test_id": "07_reservation",
+      "expected": "one admission out of 20, zero held after completion",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "200": 1,
+        "402": 19,
+        "cost": 500
+      }
+    },
+    {
+      "test_id": "08_shared_quota",
+      "expected": "402 and 429 with Retry-After across keys",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "tokens": 402,
+        "rpm": 429
+      }
+    },
+    {
+      "test_id": "11_pricing_credit",
+      "expected": "immutable rates, one credit, reconciled totals",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "cost": 1300,
+        "balance": 98800
+      }
+    }
+  ],
+  "skipped": [
+    9,
+    10,
+    12
+  ],
+  "official_score": false
+}

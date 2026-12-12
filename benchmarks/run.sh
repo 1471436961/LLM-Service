@@ -18,6 +18,7 @@ for profile in baseline optimized; do
       --profile "$profile" --config "$tools/acceptance.json" --seed 20261018 --local-files-only --out "$out"
 done
 .venv-gpu/bin/python benchmarks/report.py "$out"
-"$client" "$tools/selftest.py" check --out "$out/sse-check.json"
-"$client" "$tools/selftest.py" bench --concurrency 4 --requests 16 --out "$out/sse-bench.json"
+base="http://127.0.0.1:${PORT:-8000}"
+"$client" "$tools/selftest.py" check --base-url "$base" --verify-tokens --out "$out/sse-check.json"
+"$client" "$tools/selftest.py" bench --base-url "$base" --verify-tokens --concurrency 4 --requests 16 --out "$out/sse-bench.json"
 "$client" scripts/check_control_plane.py --base-url "http://127.0.0.1:${PORT:-8000}" --suite live --out "$out/control-plane-live.json"
