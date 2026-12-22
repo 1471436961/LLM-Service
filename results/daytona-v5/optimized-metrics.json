@@ -1,0 +1,20 @@
+{
+  "active": 0,
+  "queued": 0,
+  "counters": {
+    "completed": 450,
+    "rejected": 0,
+    "cancelled": 0,
+    "timed_out": 0,
+    "failed": 0,
+    "abort_acknowledged": 0
+  },
+  "peak_active": 16,
+  "peak_queued": 0,
+  "queue_ms_total": 0.0,
+  "request_ms_total": 996436.171,
+  "gpu_memory": {
+    "used_mib": 17908,
+    "total_mib": 24564
+  }
+}

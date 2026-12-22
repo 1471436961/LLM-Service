@@ -1,0 +1,27 @@
+{
+  "contract": "llm-lab/1.0",
+  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "model_revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+  "engine": "sglang",
+  "engine_version": "0.5.9",
+  "profile": "optimized",
+  "config": {
+    "context_length": 4096,
+    "dtype": "bfloat16",
+    "max_running_requests": 32,
+    "max_total_tokens": 16384,
+    "max_prefill_tokens": 4096,
+    "mem_fraction_static": 0.8,
+    "attention_backend": "flashinfer",
+    "prefix_cache": true,
+    "gateway_slots": 32,
+    "gateway_queue": 64,
+    "queue_timeout": 8,
+    "request_timeout": 40,
+    "cuda_graph": true,
+    "sampling_defaults": "openai",
+    "repetition_penalty": 1.0,
+    "top_p": 1.0,
+    "top_k": -1
+  }
+}

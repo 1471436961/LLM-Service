@@ -4,7 +4,7 @@
 
 ## 从指定提交启动
 
-使用 Linux x86_64、Python 3.12（含 venv 和开发头文件）、Git、C/C++ 工具链、CUDA 工具链和可用 NVIDIA 驱动。运行目录需要可写。网关和引擎只监听回环地址。已申请的 Daytona 环境中执行下列命令，将 SHA 换成要复现的完整提交。
+使用 Linux x86_64、Python 3.12（含 venv）、Git、C/C++ 工具链、CUDA 工具链和可用 NVIDIA 驱动。运行目录需要可写。Daytona Ubuntu 24.04 精简镜像若缺少 Python.h，启动器下载固定版本的 Ubuntu 开发包，验证 SHA-256 后用 dpkg-deb 解压到 .runtime，编译时通过 CPATH 引入，无需 sudo。网关和引擎只监听回环地址。已申请的 Daytona 环境中执行下列命令，将 SHA 换成要复现的完整提交。
 
 ```bash
 git clone https://github.com/1471436961/LLM-Service.git
@@ -22,7 +22,7 @@ curl -fsS http://127.0.0.1:8000/healthz
 BENCH_PROFILE=optimized bash setup.sh
 ```
 
-同一数据目录须复用私密环境中的密钥，尤其是 HMAC 用的 `KEY_HASH_SECRET`。上面的 shell 临时变量随会话结束而丢失。使用平台提供的 `HF_HOME` 或 Hugging Face 默认缓存。模型和 tokenizer 均使用固定 revision。SGLang 首次启动可能下载权重并编译算子。GPU 环境安装于 `.venv-gpu`，使用任务书[参考版本的 Linux 版本清单](https://github.com/mrvgao/agentist-llm-reference/blob/9961c0503c2eb3fa702794ef9281dd88f96d9456/requirements-native-linux-py312.lock)。本仓库的 GPU 安装用时待测。
+同一数据目录须复用私密环境中的密钥，尤其是 HMAC 用的 `KEY_HASH_SECRET`。上面的 shell 临时变量随会话结束而丢失。使用平台提供的 `HF_HOME` 或 Hugging Face 默认缓存。模型和 tokenizer 均使用固定 revision。SGLang 首次启动可能下载权重并编译算子。GPU 环境安装于 `.venv-gpu`，使用任务书[参考版本的 Linux 版本清单](https://github.com/mrvgao/agentist-llm-reference/blob/9961c0503c2eb3fa702794ef9281dd88f96d9456/requirements-native-linux-py312.lock)。缓存条件、失败原因与重试时间见[测试记录](results/README.md)。
 
 执行 `bash setup.sh --stop` 停止本目录管理的进程组。启动锁防止并发重建，进程记录包括 Linux 引导 ID、PID 和启动时钟。相同配置和源码、进程存活且健康时复用实例。变更 profile 时先停止旧进程组再启动。不要让两个网关同时写同一个 DATA_DIR，当前恢复协议假定单网关独占该目录。数据库保留在 DATA_DIR，沙箱销毁后本机数据随之丢失。
 
@@ -79,6 +79,17 @@ done
 ```
 
 已有独立 CPU 服务也可直接执行 `.venv-cpu/bin/python scripts/check_control_plane.py --base-url http://127.0.0.1:8000 --suite mock --out results/control-plane-mock.json`。mock 套件会变更实验价格后恢复单价，并停用它创建的测试用户。live 套件要求真实 SGLang，使用 `.venv-gpu/bin/python` 和 `--suite live --out results/control-plane-live.json`。状态按实际检查及 skipped 字段读取。
+
+## GPU 验证
+
+在独占的练习机上运行 `bash benchmarks/run.sh`。脚本刷新官方公开工具、校验哈希，执行 baseline 与 optimized 以及独立接口和两租户检查。验证时保持同一组环境密钥。压测输出目录中保留每轮输入、测量和预热行、整卡及进程显存采样、统计表和图。复查已有压测数据可以运行下列命令，第二步使用已安装的压测客户端依赖。
+
+```bash
+tools=$(python3 benchmarks/fetch_tools.py)
+PYTHONPATH="$tools" .runtime/bench/bin/python benchmarks/audit.py results/daytona-v5
+```
+
+在空闲的 optimized 服务上用 `.venv-gpu/bin/python scripts/check_gpu_runtime.py --out results/runtime-new.json` 检查流式时间线、并发 Agent、客户端断连、突发过载和恢复。它会向本机两个回环端口发请求，断开未完成的连接。该测试会产生待对账预占，只适用于隔离实验数据。随后按[性能说明](docs/performance.md)运行三项独立实验，实验会停止本项目服务。需要恢复时复用原有密钥和数据目录，重新运行 setup。
 
 ## 目录对应
 

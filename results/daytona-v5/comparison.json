@@ -1,0 +1,1050 @@
+[
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 18.264998408965766,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 47.522588317003276,
+    "all_success_output_tokens_per_second": 47.522588317003276,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 216.86413837596774,
+    "tpot_p95_ms": 15.660562552511692,
+    "e2e_p95_ms": 570.7064173184335,
+    "event_gap_p95_p95_ms": 16.734163742512465,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "short",
+    "concurrency": 1,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 62.87035532295704,
+    "tpot_p50_ms": 15.62923419341031,
+    "e2e_p50_ms": 352.0638148766011,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 47,
+    "window_seconds": 17.12886642012745,
+    "success_rate": 1.0,
+    "quality_rate": 0.9791666666666666,
+    "output_tokens_per_second": 49.85735652631971,
+    "all_success_output_tokens_per_second": 50.84983317848299,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 1198.486383073032,
+    "tpot_p95_ms": 20.244931528235185,
+    "e2e_p95_ms": 1795.1728547923267,
+    "event_gap_p95_p95_ms": 204.31271428242326,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "short",
+    "concurrency": 4,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 1092.3246056772768,
+    "tpot_p50_ms": 15.617787449931106,
+    "e2e_p50_ms": 1393.8075038604438,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 17.974958912469447,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 48.233768111622865,
+    "all_success_output_tokens_per_second": 48.233768111622865,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": 0.2708333333333333,
+    "quality_goodput": 0.7232283569216807,
+    "ttft_p95_ms": 2835.5298251844943,
+    "tpot_p95_ms": 15.647941542898907,
+    "e2e_p95_ms": 3179.9573083408177,
+    "event_gap_p95_p95_ms": 16.074503771960735,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "short",
+    "concurrency": 8,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 2458.128646016121,
+    "tpot_p50_ms": 15.623963886135398,
+    "e2e_p50_ms": 2745.8935666363686,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 48.233768111622865,
+          "min": 71,
+          "meets": false
+        },
+        "quality_goodput": {
+          "actual": 0.7232283569216807,
+          "min": 3.67,
+          "meets": false
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "slo_attainment": {
+          "actual": 0.2708333333333333,
+          "min": 0.95,
+          "meets": false
+        },
+        "ttft_p95_ms": {
+          "actual": 2835.5298251844943,
+          "max": 1780,
+          "meets": false
+        },
+        "tpot_p95_ms": {
+          "actual": 15.647941542898907,
+          "max": 35,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 3179.9573083408177,
+          "max": 2350,
+          "meets": false
+        }
+      },
+      "all_met": false,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 16.992184344679117,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 51.08230833617356,
+    "all_success_output_tokens_per_second": 51.08230833617356,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": 0.3125,
+    "quality_goodput": 0.8827587846112943,
+    "ttft_p95_ms": 5367.041250690818,
+    "tpot_p95_ms": 15.645326503242055,
+    "e2e_p95_ms": 5653.294172603637,
+    "event_gap_p95_p95_ms": 16.197071876376867,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "short",
+    "concurrency": 16,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 2811.116534518078,
+    "tpot_p50_ms": 15.602884225218611,
+    "e2e_p50_ms": 3050.358528038487,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 51.08230833617356,
+          "min": 128,
+          "meets": false
+        },
+        "quality_goodput": {
+          "actual": 0.8827587846112943,
+          "min": 6.63,
+          "meets": false
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "slo_attainment": {
+          "actual": 0.3125,
+          "min": 0.95,
+          "meets": false
+        },
+        "ttft_p95_ms": {
+          "actual": 5367.041250690818,
+          "max": 1830,
+          "meets": false
+        },
+        "tpot_p95_ms": {
+          "actual": 15.645326503242055,
+          "max": 40,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 5653.294172603637,
+          "max": 2600,
+          "meets": false
+        }
+      },
+      "all_met": false,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 198.21020402340218,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 60.51656149137398,
+    "all_success_output_tokens_per_second": 60.51656149137398,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 247,
+    "max_output_tokens": 253,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 145.7064487040043,
+    "tpot_p95_ms": 15.832162611784945,
+    "e2e_p95_ms": 4272.257199045271,
+    "event_gap_p95_p95_ms": 16.06007432565093,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "long",
+    "concurrency": 1,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 111.28715379163623,
+    "tpot_p50_ms": 15.827106249015477,
+    "e2e_p50_ms": 4088.4741914924234,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 195.48763026297092,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 61.384958137031695,
+    "all_success_output_tokens_per_second": 61.384958137031695,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 247,
+    "max_output_tokens": 253,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 12373.905260115862,
+    "tpot_p95_ms": 15.831075705201977,
+    "e2e_p95_ms": 16339.164751116186,
+    "event_gap_p95_p95_ms": 16.169343143701553,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "long",
+    "concurrency": 4,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 12280.124872922897,
+    "tpot_p50_ms": 15.82728514686633,
+    "e2e_p50_ms": 16246.069299289957,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 195.3654477247037,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 61.428467212436814,
+    "all_success_output_tokens_per_second": 61.428467212436814,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 246,
+    "max_output_tokens": 253,
+    "slo_attainment": 0.0625,
+    "quality_goodput": 0.01535583715001337,
+    "ttft_p95_ms": 28652.012687176466,
+    "tpot_p95_ms": 15.848292069509625,
+    "e2e_p95_ms": 32615.99297914654,
+    "event_gap_p95_p95_ms": 16.079562716186047,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "long",
+    "concurrency": 8,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 28541.45989823155,
+    "tpot_p50_ms": 15.826292506970008,
+    "e2e_p50_ms": 32495.693658245727,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 61.428467212436814,
+          "min": 254,
+          "meets": false
+        },
+        "quality_goodput": {
+          "actual": 0.01535583715001337,
+          "min": 0.95,
+          "meets": false
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "slo_attainment": {
+          "actual": 0.0625,
+          "min": 0.95,
+          "meets": false
+        },
+        "ttft_p95_ms": {
+          "actual": 28652.012687176466,
+          "max": 1870,
+          "meets": false
+        },
+        "tpot_p95_ms": {
+          "actual": 15.848292069509625,
+          "max": 29,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 32615.99297914654,
+          "max": 8900,
+          "meets": false
+        }
+      },
+      "all_met": false,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 27,
+    "quality_pass": 26,
+    "window_seconds": 120.35190769890323,
+    "success_rate": 0.5625,
+    "quality_rate": 0.5416666666666666,
+    "output_tokens_per_second": 54.008283909065405,
+    "all_success_output_tokens_per_second": 56.09383456463085,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 247,
+    "max_output_tokens": 253,
+    "slo_attainment": 0.0625,
+    "quality_goodput": 0.024926900265722494,
+    "ttft_p95_ms": 32724.94039684534,
+    "tpot_p95_ms": 15.833011532704981,
+    "e2e_p95_ms": 36720.10884899646,
+    "event_gap_p95_p95_ms": 16.099763102829456,
+    "timing_complete": true,
+    "profile": "baseline",
+    "workload": "long",
+    "concurrency": 16,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 16511.10662915744,
+    "tpot_p50_ms": 15.829839447427538,
+    "e2e_p50_ms": 20434.5799414441,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 54.008283909065405,
+          "min": 485,
+          "meets": false
+        },
+        "quality_goodput": {
+          "actual": 0.024926900265722494,
+          "min": 1.81,
+          "meets": false
+        },
+        "success_rate": {
+          "actual": 0.5625,
+          "min": 0.99,
+          "meets": false
+        },
+        "quality_rate": {
+          "actual": 0.5416666666666666,
+          "min": 0.99,
+          "meets": false
+        },
+        "slo_attainment": {
+          "actual": 0.0625,
+          "min": 0.95,
+          "meets": false
+        },
+        "ttft_p95_ms": {
+          "actual": 32724.94039684534,
+          "max": 2070,
+          "meets": false
+        },
+        "tpot_p95_ms": {
+          "actual": 15.833011532704981,
+          "max": 30,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 36720.10884899646,
+          "max": 9350,
+          "meets": false
+        }
+      },
+      "all_met": false,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 15.584707363508642,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 55.695623905804545,
+    "all_success_output_tokens_per_second": 55.695623905804545,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 42.07869619131088,
+    "tpot_p95_ms": 15.551149352070164,
+    "e2e_p95_ms": 342.47770672664046,
+    "event_gap_p95_p95_ms": 16.133262310177088,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "short",
+    "concurrency": 1,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 36.09458077698946,
+    "tpot_p50_ms": 15.526831492452937,
+    "e2e_p50_ms": 322.91342271491885,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 47,
+    "window_seconds": 4.542284935247153,
+    "success_rate": 1.0,
+    "quality_rate": 0.9791666666666666,
+    "output_tokens_per_second": 188.01110282033252,
+    "all_success_output_tokens_per_second": 191.75371259544454,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 84.37918871641159,
+    "tpot_p95_ms": 17.63934874907136,
+    "e2e_p95_ms": 399.6513010933995,
+    "event_gap_p95_p95_ms": 42.763736099004745,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "short",
+    "concurrency": 4,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 70.20863890647888,
+    "tpot_p50_ms": 16.106978004031323,
+    "e2e_p50_ms": 377.37427512183785,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 2.5617217626422644,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 338.4442497399643,
+    "all_success_output_tokens_per_second": 338.4442497399643,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": 1.0,
+    "quality_goodput": 18.73739790947899,
+    "ttft_p95_ms": 133.33666836842895,
+    "tpot_p95_ms": 17.437154016293146,
+    "e2e_p95_ms": 442.01787328347564,
+    "event_gap_p95_p95_ms": 44.536941684782505,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "short",
+    "concurrency": 8,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 113.98835573345423,
+    "tpot_p50_ms": 15.910859027987017,
+    "e2e_p50_ms": 421.89315147697926,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 338.4442497399643,
+          "min": 71,
+          "meets": true
+        },
+        "quality_goodput": {
+          "actual": 18.73739790947899,
+          "min": 3.67,
+          "meets": true
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "slo_attainment": {
+          "actual": 1.0,
+          "min": 0.95,
+          "meets": true
+        },
+        "ttft_p95_ms": {
+          "actual": 133.33666836842895,
+          "max": 1780,
+          "meets": true
+        },
+        "tpot_p95_ms": {
+          "actual": 17.437154016293146,
+          "max": 35,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 442.01787328347564,
+          "max": 2350,
+          "meets": true
+        }
+      },
+      "all_met": true,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 1.6222629989497364,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 535.0550438257847,
+    "all_success_output_tokens_per_second": 535.0550438257847,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 17,
+    "max_output_tokens": 19,
+    "slo_attainment": 1.0,
+    "quality_goodput": 29.58829735442127,
+    "ttft_p95_ms": 224.0163697861135,
+    "tpot_p95_ms": 19.44231345421738,
+    "e2e_p95_ms": 569.9757169932127,
+    "event_gap_p95_p95_ms": 73.83256778120995,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "short",
+    "concurrency": 16,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 512,
+    "max_output_tokens_requested": 96,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 207.68120978027582,
+    "tpot_p50_ms": 16.405948502425517,
+    "e2e_p50_ms": 522.7370588108897,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 535.0550438257847,
+          "min": 128,
+          "meets": true
+        },
+        "quality_goodput": {
+          "actual": 29.58829735442127,
+          "min": 6.63,
+          "meets": true
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "slo_attainment": {
+          "actual": 1.0,
+          "min": 0.95,
+          "meets": true
+        },
+        "ttft_p95_ms": {
+          "actual": 224.0163697861135,
+          "max": 1830,
+          "meets": true
+        },
+        "tpot_p95_ms": {
+          "actual": 19.44231345421738,
+          "max": 40,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 569.9757169932127,
+          "max": 2600,
+          "meets": true
+        }
+      },
+      "all_met": true,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 189.76327554835007,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 63.210333850628416,
+    "all_success_output_tokens_per_second": 63.210333850628416,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 247,
+    "max_output_tokens": 253,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 50.71545485407114,
+    "tpot_p95_ms": 15.608749614213126,
+    "e2e_p95_ms": 3998.880678322166,
+    "event_gap_p95_p95_ms": 16.038034111261368,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "long",
+    "concurrency": 1,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 44.513167114928365,
+    "tpot_p50_ms": 15.602098909326859,
+    "e2e_p50_ms": 3951.129453489557,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 50.019393551163375,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 239.9069470469599,
+    "all_success_output_tokens_per_second": 239.9069470469599,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 247,
+    "max_output_tokens": 253,
+    "slo_attainment": null,
+    "quality_goodput": null,
+    "ttft_p95_ms": 125.32093422487378,
+    "tpot_p95_ms": 16.353578086158162,
+    "e2e_p95_ms": 4219.946846365929,
+    "event_gap_p95_p95_ms": 16.79447293281555,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "long",
+    "concurrency": 4,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 84.09442007541656,
+    "tpot_p50_ms": 16.263887693046502,
+    "e2e_p50_ms": 4158.799543976784,
+    "practice_comparison": null
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 48,
+    "window_seconds": 25.679882518015802,
+    "success_rate": 1.0,
+    "quality_rate": 1.0,
+    "output_tokens_per_second": 467.3307984014592,
+    "all_success_output_tokens_per_second": 467.3307984014592,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 246,
+    "max_output_tokens": 253,
+    "slo_attainment": 1.0,
+    "quality_goodput": 1.8691674296533658,
+    "ttft_p95_ms": 223.56688976287842,
+    "tpot_p95_ms": 16.712995690891777,
+    "e2e_p95_ms": 4341.013925615698,
+    "event_gap_p95_p95_ms": 17.373024951666594,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "long",
+    "concurrency": 8,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 158.5577114019543,
+    "tpot_p50_ms": 16.24642699966658,
+    "e2e_p50_ms": 4263.822769047692,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 467.3307984014592,
+          "min": 254,
+          "meets": true
+        },
+        "quality_goodput": {
+          "actual": 1.8691674296533658,
+          "min": 0.95,
+          "meets": true
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "slo_attainment": {
+          "actual": 1.0,
+          "min": 0.95,
+          "meets": true
+        },
+        "ttft_p95_ms": {
+          "actual": 223.56688976287842,
+          "max": 1870,
+          "meets": true
+        },
+        "tpot_p95_ms": {
+          "actual": 16.712995690891777,
+          "max": 29,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 4341.013925615698,
+          "max": 8900,
+          "meets": true
+        }
+      },
+      "all_met": true,
+      "official_score": false
+    }
+  },
+  {
+    "requests": 48,
+    "successful": 48,
+    "quality_pass": 47,
+    "window_seconds": 13.792434325441718,
+    "success_rate": 1.0,
+    "quality_rate": 0.9791666666666666,
+    "output_tokens_per_second": 852.713866348125,
+    "all_success_output_tokens_per_second": 870.9122491772533,
+    "usage_verified": true,
+    "token_count_source": "controller_retokenized_visible_text",
+    "min_output_tokens": 247,
+    "max_output_tokens": 253,
+    "slo_attainment": 0.9791666666666666,
+    "quality_goodput": 3.407665310633609,
+    "ttft_p95_ms": 420.31065793707967,
+    "tpot_p95_ms": 17.32931610941887,
+    "e2e_p95_ms": 4606.263113208115,
+    "event_gap_p95_p95_ms": 17.891628202050924,
+    "timing_complete": true,
+    "profile": "optimized",
+    "workload": "long",
+    "concurrency": 16,
+    "repeats": 3,
+    "workload_version": "typed-json-numbered-records-prose-exact-input/5",
+    "measurement_version": "controller-sse/2",
+    "decoding_policy": {
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "top_p": 1.0,
+      "top_k": -1,
+      "sampling_defaults": "openai"
+    },
+    "input_tokens": 1024,
+    "max_output_tokens_requested": 384,
+    "response_format": {
+      "type": "json_object"
+    },
+    "ttft_p50_ms": 394.23349499702454,
+    "tpot_p50_ms": 16.66293105837412,
+    "e2e_p50_ms": 4552.895408589393,
+    "practice_comparison": {
+      "metrics": {
+        "output_tokens_per_second": {
+          "actual": 852.713866348125,
+          "min": 485,
+          "meets": true
+        },
+        "quality_goodput": {
+          "actual": 3.407665310633609,
+          "min": 1.81,
+          "meets": true
+        },
+        "success_rate": {
+          "actual": 1.0,
+          "min": 0.99,
+          "meets": true
+        },
+        "quality_rate": {
+          "actual": 0.9791666666666666,
+          "min": 0.99,
+          "meets": false
+        },
+        "slo_attainment": {
+          "actual": 0.9791666666666666,
+          "min": 0.95,
+          "meets": true
+        },
+        "ttft_p95_ms": {
+          "actual": 420.31065793707967,
+          "max": 2070,
+          "meets": true
+        },
+        "tpot_p95_ms": {
+          "actual": 17.32931610941887,
+          "max": 30,
+          "meets": true
+        },
+        "e2e_p95_ms": {
+          "actual": 4606.263113208115,
+          "max": 9350,
+          "meets": true
+        }
+      },
+      "all_met": false,
+      "official_score": false
+    }
+  }
+]

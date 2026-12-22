@@ -12,11 +12,19 @@ mkdir -p "$out"
 cp "$tools"/{tools-manifest.json,acceptance.json} "$out/"
 git rev-parse HEAD > "$out/commit.txt"
 for profile in baseline optimized; do
-  BENCH_PROFILE="$profile" bash setup.sh
-  BENCH_PROFILE="$profile" bash setup.sh
+  BENCH_PROFILE="$profile" bash setup.sh | grep '^Ready ' | tee "$out/$profile-setup.txt"
+  BENCH_PROFILE="$profile" bash setup.sh | grep '^Ready ' | tee "$out/$profile-reuse.txt"
+  "$client" benchmarks/observe.py "$out" "$profile" --sample &
+  sampler=$!
+  trap 'kill "$sampler" 2>/dev/null || true' EXIT
   "$client" "$tools/serving_benchmark.py" --base-url "http://127.0.0.1:${PORT:-8000}" \
       --profile "$profile" --config "$tools/acceptance.json" --seed 20261018 --local-files-only --out "$out"
+  kill "$sampler"
+  wait "$sampler" || [[ $? == 143 ]]
+  trap - EXIT
+  "$client" benchmarks/observe.py "$out" "$profile"
 done
+PYTHONPATH="$tools" "$client" benchmarks/audit.py "$out"
 .venv-gpu/bin/python benchmarks/report.py "$out"
 base="http://127.0.0.1:${PORT:-8000}"
 "$client" "$tools/selftest.py" check --base-url "$base" --verify-tokens --out "$out/sse-check.json"

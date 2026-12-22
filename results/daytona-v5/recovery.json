@@ -1,0 +1,43 @@
+{
+  "official_score": false,
+  "commit": "28b0b2f4685efb34e9ff7e4341c8d1d0041d431c",
+  "before": {
+    "balance_micro_usd": 998041634,
+    "reserved_micro_usd": 307098,
+    "reserved_tokens": 52173,
+    "states": {
+      "completed": 877,
+      "pending_reconciliation": 33,
+      "reconciled_unknown": 21
+    },
+    "audited_unknown": 21
+  },
+  "after": {
+    "balance_micro_usd": 998041634,
+    "reserved_micro_usd": 0,
+    "reserved_tokens": 0,
+    "states": {
+      "completed": 877,
+      "reconciled_unknown": 54
+    },
+    "audited_unknown": 54,
+    "setup": "Ready after 25.70s"
+  },
+  "reused": {
+    "balance_micro_usd": 998041634,
+    "reserved_micro_usd": 0,
+    "reserved_tokens": 0,
+    "states": {
+      "completed": 877,
+      "reconciled_unknown": 54
+    },
+    "audited_unknown": 54,
+    "setup": "Ready (reused) after 1.01s"
+  },
+  "http": {
+    "reserved_micro_usd": 0,
+    "balance_micro_usd": 998041634,
+    "reserved_tokens": 0
+  },
+  "verified": true
+}

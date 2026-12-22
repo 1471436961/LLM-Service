@@ -1,0 +1,19 @@
+revision='a09a35458c702b33eeacc393d103063234e8bc28' dtype='bfloat16' max_running_requests=1 max_total_tokens=8192 sampling_defaults='openai' attention_backend='triton' disable_radix_cache=True disable_cuda_graph=True
+revision='a09a35458c702b33eeacc393d103063234e8bc28' dtype='bfloat16' max_running_requests=1 max_total_tokens=8192 sampling_defaults='openai' attention_backend='triton' disable_radix_cache=True disable_cuda_graph=True
+revision='a09a35458c702b33eeacc393d103063234e8bc28' dtype='bfloat16' max_running_requests=1 max_total_tokens=8192 sampling_defaults='openai' attention_backend='triton' disable_radix_cache=True disable_cuda_graph=True
+revision='a09a35458c702b33eeacc393d103063234e8bc28' dtype='bfloat16' max_running_requests=1 max_total_tokens=8192 sampling_defaults='openai' attention_backend='triton' disable_radix_cache=True disable_cuda_graph=True
+revision='a09a35458c702b33eeacc393d103063234e8bc28' dtype='bfloat16' max_running_requests=32 max_total_tokens=16384 sampling_defaults='openai' attention_backend='flashinfer' disable_radix_cache=False disable_cuda_graph=False
+/tmp/tmptn889_qc/cuda_utils.c:6:10: fatal error: Python.h: No such file or directory
+/tmp/tmpabccyplb/cuda_utils.c:6:10: fatal error: Python.h: No such file or directory
+[2026-12-22 14:51:57] KV Cache is allocated. #tokens: 8192, K size: 0.22 GB, V size: 0.22 GB
+[2026-12-22 15:12:48] KV Cache is allocated. #tokens: 16384, K size: 0.44 GB, V size: 0.44 GB
+[2026-12-22 14:51:58] max_total_num_tokens=8192, chunked_prefill_size=2048, max_prefill_tokens=4096, max_running_requests=1, context_len=4096, available_gpu_mem=8.17 GB
+[2026-12-22 15:13:00] max_total_num_tokens=16384, chunked_prefill_size=2048, max_prefill_tokens=4096, max_running_requests=32, context_len=4096, available_gpu_mem=7.01 GB
+[2026-12-22 14:55:46] Decode batch, #running-req: 1, #token: 0, token usage: 0.00, cuda graph: False, gen throughput (token/s): 0.56, #queue-req: 0
+[2026-12-22 15:19:38] Decode batch, #running-req: 1, #token: 68, token usage: 0.00, cuda graph: True, gen throughput (token/s): 233.47, #queue-req: 0
+[2026-12-22 15:13:44] Decode batch, #running-req: 8, #token: 681, token usage: 0.04, cuda graph: True, gen throughput (token/s): 130.84, #queue-req: 0
+[2026-12-22 15:18:56] Decode batch, #running-req: 8, #token: 4038, token usage: 0.25, cuda graph: True, gen throughput (token/s): 491.95, #queue-req: 0
+[2026-12-22 15:13:48] Decode batch, #running-req: 16, #token: 1097, token usage: 0.07, cuda graph: True, gen throughput (token/s): 301.52, #queue-req: 0
+[2026-12-22 15:19:22] Decode batch, #running-req: 16, #token: 7158, token usage: 0.44, cuda graph: True, gen throughput (token/s): 964.10, #queue-req: 0
+[2026-12-22 15:10:40] INFO:     127.0.0.1:42188 - "POST /abort_request HTTP/1.1" 200 OK
+[2026-12-22 15:19:37] INFO:     127.0.0.1:56298 - "POST /abort_request HTTP/1.1" 200 OK

@@ -1,0 +1,29 @@
+{
+  "official_score": false,
+  "fixture": true,
+  "started": "2026-12-22T15:17:52.539Z",
+  "service_commit": "28b0b2f4685efb34e9ff7e4341c8d1d0041d431c",
+  "browser": "159.0.8154.59",
+  "tenant": {
+    "credit": 1000,
+    "balance": 51000,
+    "rpm": 80
+  },
+  "usage": {
+    "pages": [
+      20,
+      1
+    ],
+    "costs_micro_usd": 10500,
+    "audit": true
+  },
+  "keys": {
+    "old": 401,
+    "disabled": 403,
+    "enabled": 200,
+    "revoked": 401,
+    "signed_out": true
+  },
+  "pricing_input": 3,
+  "passed": true
+}

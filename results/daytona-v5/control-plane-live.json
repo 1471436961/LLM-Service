@@ -1,0 +1,82 @@
+{
+  "schema": "credential-service-test/1",
+  "suite": "live",
+  "commit_sha": "28b0b2f4685efb34e9ff7e4341c8d1d0041d431c",
+  "started_at": "2026-12-22T15:19:25.662028+00:00",
+  "finished_at": "2026-12-22T15:19:27.884006+00:00",
+  "checks": [
+    {
+      "test_id": "01_isolation",
+      "expected": "two tenants, four independently attributed calls",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "tenants": 2,
+        "keys": 4,
+        "attributed": 4
+      }
+    },
+    {
+      "test_id": "02_key_visibility",
+      "expected": "masked list and denied ordinary admin access",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "listing_masked": true,
+        "admin_rejected": true
+      }
+    },
+    {
+      "test_id": "03_rotate",
+      "expected": "new key works, history retained, old key rejected",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "old_http": 401,
+        "new_http": 200,
+        "history_preserved": true
+      }
+    },
+    {
+      "test_id": "04_revoke_expiry_disabled",
+      "expected": "401,401,403 and no charges",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": [
+        401,
+        401,
+        403
+      ]
+    },
+    {
+      "test_id": "12_live",
+      "expected": "two real users and an audited Agent tool round trip",
+      "passed": true,
+      "evidence": {
+        "source": "gateway HTTP"
+      },
+      "actual": {
+        "model_calls": 2,
+        "tenants": 2
+      }
+    }
+  ],
+  "skipped": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "official_score": false
+}
