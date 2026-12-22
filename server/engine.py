@@ -35,7 +35,8 @@ class Engine:
 
     async def ready(self):
         try:
-            response = await self.client.get("/health", timeout=1)
+            # SGLang 0.5.9 polls generation at one-second intervals.
+            response = await self.client.get("/health", timeout=3)
             if response.status_code != 200:
                 return False
             models = await self.client.get("/v1/models", timeout=1)

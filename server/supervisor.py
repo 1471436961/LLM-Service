@@ -11,15 +11,50 @@ import shutil
 import signal
 import subprocess
 import sys
+import sysconfig
+import tempfile
 from time import monotonic, sleep
 from urllib.parse import urlsplit
-from urllib.request import ProxyHandler, build_opener
+from urllib.request import ProxyHandler, build_opener, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / ".runtime"
 STATE = RUN / "services.json"
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 HTTP = build_opener(ProxyHandler({}))
+
+
+def python_headers(env):
+    """Triton compiles extensions at runtime. Minimal Daytona images omit Python.h."""
+    if (Path(sysconfig.get_path("include")) / "Python.h").is_file():
+        return
+    if sys.version_info[:2] != (3, 12) or sysconfig.get_platform() != "linux-x86_64":
+        raise RuntimeError("Install matching Python development headers before starting SGLang")
+    package = "pool/main/p/python3.12/libpython3.12-dev_3.12.3-1ubuntu0.19_amd64.deb"
+    expected = "a62aa289e3fdf2654fab72b10573cd05ba0a6a5bded9abdb9442fe87bddeb26f"
+    root = RUN / ("headers-" + expected[:16])
+    include = root / "usr/include"
+    if not (include / "python3.12/Python.h").is_file():
+        if not shutil.which("dpkg-deb"):
+            raise RuntimeError("Python.h missing. Install python3.12-dev or provide dpkg-deb")
+        with tempfile.TemporaryDirectory(dir=RUN) as directory:
+            deb = Path(directory) / "headers.deb"
+            for base in ("https://archive.ubuntu.com/ubuntu/", "https://snapshot.ubuntu.com/ubuntu/20261222T000000Z/"):
+                try:
+                    with urlopen(base + package, timeout=25) as response:
+                        content = response.read(6_000_000)
+                    if hashlib.sha256(content).hexdigest() == expected:
+                        break
+                except OSError:
+                    continue
+            else:
+                raise RuntimeError("Cannot verify Ubuntu Python headers. Install python3.12-dev")
+            deb.write_bytes(content)
+            extracted = Path(directory) / "unpacked"
+            subprocess.run(["dpkg-deb", "-x", deb, extracted], check=True, timeout=15)
+            extracted.rename(root)
+    paths = [include / "python3.12", include / "x86_64-linux-gnu", include]
+    env["CPATH"] = os.pathsep.join([str(p) for p in paths] + ([env["CPATH"]] if env.get("CPATH") else []))
 
 
 def proc(pid):
@@ -96,7 +131,7 @@ def save_state(state):
     tmp.replace(STATE)
 
 
-def ready(url, timeout=2):
+def ready(url, timeout=5):
     try:
         with HTTP.open(url, timeout=timeout) as response:
             return response.status == 200
@@ -135,6 +170,7 @@ def install(mode, deadline):
 
 
 def engine_command(executable, env):
+    python_headers(env)
     # Resolve YAML using the installed environment. Use exactly the same config as /info.
     cmd = [str(executable), "-c", "import json; from server.config import Settings; print(json.dumps(Settings().options))"]
     config = json.loads(subprocess.check_output(cmd, env=env, text=True, timeout=10))
