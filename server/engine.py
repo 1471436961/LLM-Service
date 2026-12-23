@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -27,7 +28,11 @@ class Engine:
         self.client = httpx.AsyncClient(base_url=settings.engine_url, trust_env=False, timeout=10.0,
                                         limits=httpx.Limits(max_connections=200, max_keepalive_connections=64))
         self.tokenizer = None
-        if not settings.fixture:
+        if settings.fixture:
+            # The controller uses a small HTTP listener for remote tokenization.
+            # Bound this fan-out independently of generation and tenant admission.
+            self.tokenize_slots = asyncio.Semaphore(4)
+        else:
             from transformers import AutoTokenizer
             self.tokenizer = AutoTokenizer.from_pretrained(
                 settings.model, revision=settings.revision, local_files_only=True,
@@ -48,7 +53,8 @@ class Engine:
 
     async def tokenize(self, payload):
         if self.settings.fixture:
-            response = await self.client.post("/tokenize", json={"messages": payload["messages"]}, timeout=3)
+            async with asyncio.timeout(3), self.tokenize_slots:
+                response = await self.client.post("/tokenize", json={"messages": payload["messages"]}, timeout=3)
             self.ensure(response)
             count = response.json().get("count")
             if type(count) is not int or count < 1:

@@ -84,14 +84,18 @@ class Store:
         db.execute("INSERT INTO audit(action,tenant_id,resource_id,detail,created_at) VALUES (?,?,?,?,?)",
                    (action, tenant, resource, detail, now()))
 
+    @staticmethod
+    def require_active_key(row):
+        if not row or row["status"] != "active" or (row["expires_at"] and row["expires_at"] <= now()):
+            raise ServiceError(401, "unauthorized", "A valid inference key is required")
+
     def authenticate(self, key):
         rows = self.rows(
             """SELECT k.key_id,k.tenant_id,k.status,k.expires_at,t.status AS tenant_status
                FROM keys k JOIN tenants t USING(tenant_id) WHERE digest=?""",
             (self.digest(key),),
         )
-        if not rows or rows[0]["status"] != "active" or (rows[0]["expires_at"] and rows[0]["expires_at"] <= now()):
-            raise ServiceError(401, "unauthorized", "A valid inference key is required")
+        self.require_active_key(rows[0] if rows else None)
         user = rows[0]
         if user["tenant_status"] != "active":
             raise ServiceError(403, "tenant_disabled", "Tenant disabled")
@@ -165,7 +169,8 @@ class Store:
             if rotate:
                 new = self.insert_key(db, tenant, old["name"], expires, "llm_" + secrets.token_urlsafe(32))
                 self.audit(db, "key_rotate", tenant, key_id, new["key_id"])
-                return {**new, "replaced_key_id": key_id, "old_status": "revoked", "replaced_key_status": "revoked"}
+                return {**new, "replaced_key_id": key_id, "old_status": "revoked",
+                        "replaced_key_status": "revoked", "replaced_status": "revoked"}
             self.audit(db, "key_revoke", tenant, key_id)
             return {"key_id": key_id, "status": "revoked"}
 
@@ -197,10 +202,16 @@ class Store:
         self.audit(db, "pricing_update", None, version)
         return self.price(db)
 
-    def price(self, db=None):
-        sql = """SELECT pricing_version,model,input_micro_usd_per_token,output_micro_usd_per_token,created_at
-                 FROM prices WHERE model=? ORDER BY seq DESC LIMIT 1"""
-        return dict(db.execute(sql, (self.model,)).fetchone()) if db else self.rows(sql, (self.model,))[0]
+    PRICE_SQL = """SELECT pricing_version,model,input_micro_usd_per_token,output_micro_usd_per_token,created_at
+                   FROM prices WHERE model=? ORDER BY seq DESC"""
+
+    def price(self, db):
+        return dict(db.execute(self.PRICE_SQL + " LIMIT 1", (self.model,)).fetchone())
+
+    def price_history(self):
+        items = self.rows(self.PRICE_SQL, (self.model,))
+        # Keep the existing console fields and history in a single read snapshot.
+        return {**items[0], "items": items}
 
     def check_idempotency(self, db, tenant, route, key, digest):
         if not key:
@@ -221,8 +232,19 @@ class Store:
             tenant = user["tenant_id"]
             self.check_idempotency(db, tenant, route, key, digest)
             account = self.tenant(db, tenant)
-            if account["status"] != "active" and parent is None:
-                raise ServiceError(403, "tenant_disabled", "Tenant disabled")
+            if parent is None:
+                # Rotation or expiry may occur while waiting for the engine slot.
+                self.require_active_key(db.execute(
+                    "SELECT status,expires_at FROM keys WHERE tenant_id=? AND key_id=?",
+                    (tenant, user["key_id"]),
+                ).fetchone())
+                if account["status"] != "active":
+                    raise ServiceError(403, "tenant_disabled", "Tenant disabled")
+            elif not db.execute(
+                """SELECT 1 FROM requests WHERE request_id=? AND tenant_id=? AND key_id=?
+                   AND route='/agent/run' AND status='in_progress'""", (parent, tenant, user["key_id"])
+            ).fetchone():
+                raise ServiceError(409, "invalid_parent", "Agent request is not active for this key")
             price = self.price(db)
             cost = n_input * price["input_micro_usd_per_token"] + n_output * price["output_micro_usd_per_token"]
             tokens = n_input + n_output
@@ -319,8 +341,11 @@ class Store:
                 self.finalize(db, row, outcome, recovering=True)
 
     def usage(self, tenant=None, start=None, end=None, cursor=None, limit=100):
+        # Keep original reservation amounts for recovery, expose only outstanding holds.
         columns = """request_id,route,parent_request_id,tenant_id,key_id,model,status,outcome,
-                     input_tokens,output_tokens,cached_tokens,cost_micro_usd,pricing_version,created_at,finished_at"""
+                     input_tokens,output_tokens,cached_tokens,cost_micro_usd,pricing_version,created_at,finished_at,
+                     CASE WHEN status IN ('in_progress','pending_reconciliation')
+                          THEN reserved_micro_usd ELSE 0 END AS reserved_micro_usd"""
         predicates = ["1=1"]
         args = []
         for column, sign, value in (("tenant_id", "=", tenant), ("created_at", ">=", start), ("created_at", "<", end)):
@@ -342,6 +367,7 @@ class Store:
                 account = self.tenant(db, tenant)
                 summary.update({k: account[k] for k in
                                 ("balance_micro_usd", "reserved_micro_usd", "reserved_tokens", "used_tokens")})
+                summary["available_micro_usd"] = account["balance_micro_usd"] - account["reserved_micro_usd"]
             if cursor:
                 old = db.execute(f"SELECT created_at FROM requests WHERE {where} AND request_id=?", (*args, cursor)).fetchone()
                 if not old:

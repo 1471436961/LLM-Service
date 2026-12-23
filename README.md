@@ -34,7 +34,7 @@ BENCH_PROFILE=optimized bash setup.sh
 | --- | --- |
 | GET /info、/v1/models | 模型身份、运行 profile、引擎版本与配置、模型列表 |
 | POST /v1/chat/completions | 支持非流式 JSON、SSE、stream_options.include_usage、JSON 对象生成模式 |
-| GET /v1/usage | 本租户余额、预占、用量、账单明细和 next_cursor。身份来自凭据 |
+| GET /v1/usage | 只允许 cursor 和 limit（1–500），身份来自凭据。指定 tenant_id、user_id 等其他参数返回 403。跨租户筛选仅限管理员使用 /admin/usage |
 | POST /agent/run | task 与 tool_data.orders 输入，模型规划、lookup_order 白名单查询、模型最终回答。父账费用为零，子账独立计费 |
 | GET /metrics | 当前 active、queued、峰值、总排队及处理毫秒数、完成、取消、拒绝、超时、失败和上游确认取消次数。进程重启清零。GPU 采样为整卡 MiB，采集不可用时为 null |
 
@@ -57,6 +57,7 @@ PY
 
 - 生成密钥使用 32 个随机字节。原文在签发或零宽限轮换时显示一次。数据库保存 HMAC-SHA256 和掩码。轮换事务同时撤销旧凭据，已获准请求仍按原 key_id 记账。API_KEY 对应普通 benchmark 租户。
 - 输入按含聊天模板的 token 数预占，输出按 max_tokens 预占。每次调用冻结价格版本。SQLite WAL 和 BEGIN IMMEDIATE 串行化额度检查与预占，真实 usage 到达就先持久化。结束时事务扣实际费用、释放差额并更新按天、模型、租户、密钥的汇总表。初始实验单价为输入 2、输出 6 微美元/token。缓存命中另记。
+- 预占事务会复核密钥。已准入的 Agent 及其同租户、同密钥的子调用可继续执行。租户账单中 `available_micro_usd` 等于余额减去未释放预占。完成后明细的 `reserved_micro_usd` 归零。用响应头 `X-Request-ID` 找到账目，再按 `pricing_version` 从 `GET /admin/pricing` 的 `items` 查原单价。版本由新到旧排列，顶层保留当前价格。
 - 充值要求 Idempotency-Key。同租户、路由、幂等键下相同生成请求只执行一次，重复或冲突返回 409。缺失可信用量的中断保留预占与 pending_reconciliation。确认旧进程终止后，重启扫描账目，已有用量仅结算一次，未知用量用 credit_adjustment 释放并留存 null。
 - 401 检查密钥状态，403 检查租户或管理配置，402 检查余额及累计额度，429 检查 Retry-After、RPM、并发和队列，503 检查引擎，504 检查等待与执行超时。流中错误通过 error 事件返回，不附成功结束标记。排障查看本地 `.runtime/gateway.log`、`.runtime/engine.log` 与网关请求 ID。发布前只选取脱敏证据。
 
@@ -79,6 +80,8 @@ done
 ```
 
 已有独立 CPU 服务也可直接执行 `.venv-cpu/bin/python scripts/check_control_plane.py --base-url http://127.0.0.1:8000 --suite mock --out results/control-plane-mock.json`。mock 套件会变更实验价格后恢复单价，并停用它创建的测试用户。live 套件要求真实 SGLang，使用 `.venv-gpu/bin/python` 和 `--suite live --out results/control-plane-live.json`。状态按实际检查及 skipped 字段读取。
+
+新增的 KV 回放测试会在缺少 PyTorch 或 Transformers 时明确跳过。在已安装项目 GPU 依赖的环境执行 `.venv-gpu/bin/python -m unittest discover -s tests -p test_experiments.py -v` 可用 CPU 上随机初始化的小型 Qwen2 验证回放，无需下载模型。正式记录和修复后复测范围见[测试记录](results/README.md)。
 
 ## GPU 验证
 

@@ -32,7 +32,7 @@ SSE 两端都要以流模式读写。事件与网络包的分界不同，上游�
 
 2026-12-22 UTC，服务提交 [28b0b2f4685efb34e9ff7e4341c8d1d0041d431c](https://github.com/1471436961/LLM-Service/tree/28b0b2f4685efb34e9ff7e4341c8d1d0041d431c)。单卡 RTX 4090，24,564 MiB，驱动 595.71.05，PyTorch 2.9.1，CUDA 12.8，Transformers 4.57.1，SGLang 0.5.9。引擎的[启动参数与解码片段](../results/daytona-v5/engine-extract.txt)和网关 [baseline](../results/daytona-v5/baseline-info.json)、[optimized](../results/daytona-v5/optimized-info.json) 声明一致。公开工具在实例回环地址测量，使用 seed 20261018，负载 typed-json-numbered-records-prose-exact-input/5，计时 controller-sse/2。[测量目录](../results/daytona-v5)包含每轮输入、两份原始 JSONL、预热与工具版本。24 对输入文件核对一致，96 条预热都成功正确，另计 768 条测量。
 
-**判定**　四个已确认目标组有三组满足全部条件。按本次公开输入，optimized 短请求可持续并发为 16，长请求为 8。长请求 C=16 的 TTFT、TPOT、E2E、吞吐、goodput、成功率与联合 SLO 比例都满足要求，正确率 97.92% 低于 99%。baseline 无满足全部条件的目标组。C=1/4 未配置门槛，goodput 和 SLO 留空。参见[逐项实测、上下限与布尔判定](../results/daytona-v5/comparison.json)。正式评测及评分待确认。
+**练习判定**　四个已确认目标组有三组满足全部条件。按本次公开输入，optimized 短请求可持续并发为 16，长请求为 8。长请求 C=16 的 TTFT、TPOT、E2E、吞吐、goodput、成功率与联合 SLO 比例都满足要求，正确率 97.92% 低于 99%。baseline 无满足全部条件的目标组。C=1/4 未配置门槛，goodput 和 SLO 留空。参见[逐项实测、上下限与布尔判定](../results/daytona-v5/comparison.json)。[首次正式评测](../results/README.md)的四个目标组全部通过，两个批次分别保留。
 
 每行 48 个请求。三列时延依次列出 p50 / p95，TTFT、E2E 单位 ms，TPOT 单位 ms/token。吞吐为正确输出 token/s，goodput 为请求/s。百分比按整组计算，判定使用未舍入值。
 
@@ -78,13 +78,21 @@ bash experiments/run.sh --case attention --out results/gpu-01/attention
 - RadixAttention 将共享 token 前缀关联到已计算的 KV 页。7B BF16 引擎逐组清缓存，再测开关、共享或不同前缀各 3 轮，每轮 8 条，共 96 条。保存 token IDs、哈希、冷/热状态与引擎 cached_tokens。关缓存应为 0，开启后共享热请求应 ≥512，其他 <512，同时检查输出 OK。
 - FlashAttention 将注意力分块并维护在线 softmax 统计，减少中间矩阵的显存读写。PyTorch 强制选择 math/flash 各自后端，合成 BF16、B=1、H=8、dh=64、causal、dropout=0，长度 128/512/1024。预热 5 次，3 组各 10 次，共 18 条。最大绝对误差 ≤0.02，保留 profiler 算子和压缩 trace。最终服务使用 FlashInfer，单独核对实际运行后端。
 
-## 实验复核
+### 修订后的采集方法
+
+KV 用固定版本的 1.5B 模型贪心生成 32 个 token。缓存路径先预填充，随后每步只输入一个新 token。重算路径每步输入原提示及截至该步的全部续写。两路均比较第 1 至第 32 个续写 token **输入后**的 logits。单独保存各位置的最大绝对误差，计时不含预填充、正确性比较、输出拷贝和哈希。FP32 使用公开参考的 atol=0.001、rtol=0.0001，同时独立要求最大绝对误差 ≤0.001 和 top-1 一致率 100%。相对容差不能使超出绝对上限的结果通过。
+
+Attention 的 manifest 记录服务模型及 revision 作为环境标识，另写入 `input_source=synthetic_qkv`、`weights_loaded=false`。实验只生成合成张量。每个后端和长度都保留算子与压缩 trace，SHA-256 按解压后的 JSON 字节计算。每轮输出在计时后转至 CPU，以免前一轮的结果增加后续 GPU 峰值。
+
+三项实验按分组键检查矩阵。采集完整和数值通过分别用 `complete` 和 `correctness_pass` 表示。完整但数值不合格仍返回非零，并保留失败记录。新方法的 GPU 结果待确认。
+
+## 历史练习实验复核
 
 三项[执行记录](../results/daytona-v5/experiments.txt)分别为 30、62、4 秒。每个目录均保留 manifest、raw.jsonl 与 summary，三个矩阵共 126 条，分组键唯一。检查了相同输入的哈希、输出与算子，各实验采集文件均小于 256,000 字节。结果只适用于本次设备和软件组合。
 
 ### KV Cache
 
-[12 条回放](../results/daytona-v5/kv/raw.jsonl)的逐位置 top-1 一致率为 100%。FP32 最大绝对误差为 0.00004864。下表时间是 32 个位置整次回放的三轮中位数。显存是 PyTorch 峰值，包含模型和工作区。
+[12 条旧版回放](../results/daytona-v5/kv/raw.jsonl)在当时比较的 32 个位置上 top-1 一致率为 100%，FP32 最大绝对误差为 0.00004864。旧实现从提示末位开始，实际只输入 31 个续写 token。下表三轮中位数含预填充与 logits 拷贝，不能当作修订后的纯解码耗时。显存是 PyTorch 峰值，包含模型和工作区。
 
 | 长度 | 重算 / 缓存 ms | 重算 / 缓存 allocated MiB | 两者 reserved MiB | 理论 KV 单条 / 8 条 MiB |
 | ---: | ---: | ---: | ---: | ---: |
@@ -113,4 +121,4 @@ bash experiments/run.sh --case attention --out results/gpu-01/attention
 
 [事件时间线](../results/daytona-v5/runtime.json)含 4 对交替执行的直连与网关请求，每条 48 个内容事件。首段到达中位数分别为 28.69 和 32.00 ms。两条路径还涉及网络转发、调度和缓存差异，无法从约 3.31 ms 的差值单独推断鉴权和记账耗时。公开客户端的 V5 原始行保留 TTFT、TPOT、E2E、事件数量和事件间隔 p95，逐事件相对时间由独立探针记录。
 
-100 路突发实测出现 32 个活动请求、64 个排队请求、4 个队列满拒绝。取消后约 418 ms 观测到网关、引擎均已清空。账本预占另按用量可信度处理，见[部署、计费与恢复记录](../results/README.md)。下一步在隔离进程分别测量鉴权、SQLite 预占与结算的耗时分布，结合低共享前缀场景复查 16,384 token 预算。控制端独立验收与人工评分待确认。
+100 路突发实测出现 32 个活动请求、64 个排队请求、4 个队列满拒绝。取消后约 418 ms 观测到网关、引擎均已清空。账本预占另按用量可信度处理，见[部署、计费与恢复记录](../results/README.md)。修订后 GPU 验证与人工评分待确认。

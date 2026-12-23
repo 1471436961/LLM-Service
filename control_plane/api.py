@@ -128,7 +128,7 @@ def revoke(request: Request, key_id: str):
 
 @router.get("/pricing")
 def pricing(request: Request):
-    return request.app.state.store.price()
+    return request.app.state.store.price_history()
 
 
 @router.put("/pricing")
@@ -145,7 +145,7 @@ def set_pricing(request: Request, body: Price):
 def usage(request: Request, tenant_id: str | None = None, cursor: str | None = None,
           start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
           end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
-          limit: Annotated[int, Query(ge=1, le=200)] = 100):
+          limit: Annotated[int, Query(ge=1, le=500)] = 100):
     return request.app.state.store.usage(tenant_id, at(start), at(end), cursor, limit)
 
 
@@ -159,5 +159,7 @@ def audit(request: Request, tenant_id: str | None = None):
 
 
 def own_usage(request: Request, identity=Depends(user), cursor: str | None = None,
-              limit: Annotated[int, Query(ge=1, le=200)] = 100):
+              limit: Annotated[int, Query(ge=1, le=500)] = 100):
+    if set(request.query_params) - {"cursor", "limit"}:
+        raise ServiceError(403, "tenant_scope_forbidden", "Only cursor and limit are allowed")
     return request.app.state.store.usage(identity["tenant_id"], cursor=cursor, limit=limit)

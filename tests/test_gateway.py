@@ -17,6 +17,9 @@ import uvicorn
 from server.admission import Admission
 from server.app import factory
 from server.config import MODEL_ID
+from server.engine import Engine
+from server.errors import ServiceError
+from scripts.check_control_plane import Checks
 from server.errors import ServiceError
 
 
@@ -45,6 +48,30 @@ class AdmissionTest(unittest.IsolatedAsyncioTestCase):
             admission.release()
         self.assertEqual(admission.active, 0)
         self.assertFalse(admission.queue)
+
+
+class RemoteTokenizerTest(unittest.IsolatedAsyncioTestCase):
+    async def test_bounded_tokenization(self):
+        active = peak = 0
+
+        async def respond(request):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            try:
+                await asyncio.sleep(.01)
+                return httpx.Response(200, json={"count": 100})
+            finally:
+                active -= 1
+
+        with patch("server.engine.httpx.AsyncClient", return_value=httpx.AsyncClient(
+                base_url="http://127.0.0.1", transport=httpx.MockTransport(respond))):
+            engine = Engine(unittest.mock.Mock(fixture=True, engine_url="http://127.0.0.1"))
+        async with engine.client:
+            counts = await asyncio.gather(*(engine.tokenize({"messages": []}) for _ in range(20)))
+        self.assertEqual(counts, [100] * 20)
+        self.assertEqual(peak, 4)
+        self.assertEqual(active, 0)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -134,6 +161,99 @@ class GatewayTest(unittest.TestCase):
         self.body = {"messages": [{"role": "user", "content": "prompt"}], "model": MODEL_ID,
                      "response_format": {"type": "json_object"}, "stream": True, "max_tokens": 50,
                      "stream_options": {"include_usage": True}}
+
+    def test_usage_scope(self):
+        for query in ("tenant_id=other", "tenant_id=", "tenant_id=benchmark&tenant_id=other",
+                      "user_id=other", "limit=1&tenant%5fid=other", "key_id=other"):
+            with self.subTest(query=query):
+                reply = self.client.get("/v1/usage?" + query)
+                self.assertEqual(reply.status_code, 403)
+                self.assertEqual(reply.json()["error"]["code"], "tenant_scope_forbidden")
+        self.assertEqual(self.client.get("/v1/usage?limit=1").status_code, 200)
+        self.assertEqual(self.client.get("/v1/usage?tenant_id=x", headers={"Authorization": "Bearer invalid"}).status_code, 401)
+        self.assertEqual(self.client.get("/admin/usage?tenant_id=benchmark").status_code, 401)
+        for field in ("tenant_id", "user_id", "cost", "usage"):
+            reply = self.client.post("/v1/chat/completions", json={**self.body, field: "other"})
+            self.assertEqual(reply.status_code, 422)
+        self.assertEqual(self.engine.calls, [])
+
+    def test_usage_reservation_and_hidden_stream_usage(self):
+        def ledger():
+            return self.client.get("/v1/usage").raise_for_status().json()
+
+        initial = ledger()["summary"]["balance_micro_usd"]
+        body = {k: v for k, v in self.body.items() if k != "stream_options"}
+        with self.client.stream("POST", "/v1/chat/completions", json=body) as response:
+            response.raise_for_status()
+            during = ledger()
+            self.engine.gate.set()
+            data = response.read()
+        self.assertEqual(during["summary"]["available_micro_usd"], initial - 500)
+        self.assertEqual(during["items"][0]["reserved_micro_usd"], 500)
+        self.assertNotIn(b'"usage"', data)
+        self.assertTrue(data.rstrip().endswith(b"data: [DONE]"))
+        self.assertEqual(self.engine.calls[0]["stream_options"], {"include_usage": True})
+        after = ledger()
+        self.assertEqual(after["summary"]["available_micro_usd"], initial - 500)
+        self.assertEqual(after["summary"]["balance_micro_usd"], initial - 500)
+        self.assertEqual(after["items"][0]["reserved_micro_usd"], 0)
+        self.assertEqual(after["items"][0]["cost_micro_usd"], 500)
+        self.assertEqual(after["items"][0]["request_id"], response.headers["x-request-id"])
+
+    def test_rotation_across_admission(self):
+        store = self.app.state.store
+        old = store.issue("benchmark", "test", None)
+        user = store.authenticate(old["api_key"])
+        parent = store.reserve(user, "/agent/run", 0, 0)
+        new = store.change_key(old["key_id"], rotate=True)
+        with self.assertRaises(ServiceError) as denied:
+            store.reserve(user, "/v1/chat/completions", 100, 50)
+        self.assertEqual(denied.exception.status, 401)
+        with self.assertRaises(ServiceError):
+            store.reserve(store.authenticate(new["api_key"]), "/agent/model_call", 100, 50, parent=parent)
+        child = store.reserve(user, "/agent/model_call", 100, 50, parent=parent)
+        store.started(child)
+        store.journal(child, (100, 50, 0))
+        store.finish(child, "completed")
+        store.finish(parent, "completed")
+        with self.assertRaises(ServiceError):
+            store.reserve(user, "/agent/model_call", 100, 50, parent=parent)
+        ledger = store.usage("benchmark")
+        self.assertEqual([row["key_id"] for row in ledger["items"]], [old["key_id"]]*2)
+        self.assertEqual(ledger["summary"]["cost_micro_usd"], 500)
+        self.assertEqual(ledger["summary"]["reserved_micro_usd"], 0)
+
+    def test_distinct_tenants_and_both_usage_views(self):
+        self.engine.answers = ["hello"]
+        self.engine.gate.set()
+        checks = Checks(self.client, os.environ, "mock")
+        users = [checks.create("test") for _ in range(2)]
+        keys = [checks.issue(user) for user in users]
+        for i in (0, 1):
+            call = checks.reconcile(users[i], keys[i], stream=i == 0)
+            self.assertEqual(call["cost_micro_usd"], 500)
+            checks.request("GET", "/v1/usage?tenant_id=" + users[1-i], keys[i]["api_key"], expected=403)
+        self.assertEqual(self.client.get("/v1/usage").json()["items"], [])
+
+    def test_price_snapshot_during_stream(self):
+        checks = Checks(self.client, os.environ, "mock")
+        previous = checks.get("/admin/pricing", checks.admin)["items"][0]
+        with self.client.stream("POST", "/v1/chat/completions", json=self.body) as response:
+            response.raise_for_status()
+            new = checks.request("PUT", "/admin/pricing", checks.admin, {
+                "model": MODEL_ID, "input_micro_usd_per_token": 4, "output_micro_usd_per_token": 8,
+            }).json()
+            self.engine.gate.set()
+            self.assertIn(b"data: [DONE]", response.read())
+        self.engine.answers = ["hello"]
+        checks.generate(checks.key)
+        rates = checks.get("/admin/pricing", checks.admin)
+        self.assertEqual(rates["items"], [new, previous])
+        self.assertEqual(rates["pricing_version"], new["pricing_version"])
+        ledger = checks.get("/v1/usage?limit=500", checks.key)
+        self.assertEqual({r["pricing_version"]: r["cost_micro_usd"] for r in ledger["items"]},
+                         {new["pricing_version"]: 800, previous["pricing_version"]: 500})
+        self.assertEqual(ledger["summary"]["cost_micro_usd"], 1300)
 
     def test_sse_before_release_and_fragmentation(self):
         t0 = monotonic()

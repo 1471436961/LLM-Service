@@ -115,8 +115,10 @@ def run(evidence):
                                     (hit == 0 if variant == "off" else hit >= 512 if hot else hit < 512))
                         success += row["transport_ok"]
                         correct += row["quality_pass"]
-                        valid &= cache_ok and row["quality_pass"]
+                        ok = cache_ok and row["quality_pass"]
+                        valid &= ok
                         evidence.row(variant=variant, group=group, repeat=repeat, index=index,
+                                     ok=ok, error=None if ok else "cache_mismatch" if not cache_ok else "output_failed",
                                      input_hash=digest(ids), prefix_hash=digest(ids[:512]), prefix_length=512,
                                      input_tokens=len(ids), cache_state="hot" if hot else "cold", **row)
                     span = monotonic() - start

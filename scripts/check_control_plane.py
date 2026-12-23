@@ -1,5 +1,6 @@
 """HTTP-only credential-service smoke and accounting checks on an owned service."""
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, UTC
 import ipaddress
@@ -76,11 +77,55 @@ class Checks:
                 require(bool(response.json()["choices"][0]["message"]["content"]), "no_content")
         return response
 
+    def reconcile(self, tenant, credential, *, stream):
+        """Check a single completed call against both views of the same ledger."""
+        key = credential["api_key"]
+        before = self.get("/v1/usage", key)["summary"]
+        price = self.get("/admin/pricing", self.admin)
+        require(price["items"][0]["pricing_version"] == price["pricing_version"], "current_price_version")
+        options = {"stream_options": {"include_usage": True}} if stream else {}
+        response = self.generate(key, stream=stream, **options)
+        rid = response.headers["x-request-id"]
+        if stream:
+            events = [s[6:] for s in response.text.splitlines() if s.startswith("data: ")]
+            require(events.count("[DONE]") == 1 and events[-1] == "[DONE]", "invalid_done")
+            chunks = [json.loads(s) for s in events[:-1]]
+            require(all("error" not in c for c in chunks), "stream_error")
+            content = [i for i, c in enumerate(chunks) if c.get("choices") and c["choices"][0]["delta"].get("content")]
+            stops = [i for i, c in enumerate(chunks) if c.get("choices") and c["choices"][0].get("finish_reason")]
+            metered = [i for i, c in enumerate(chunks) if c.get("usage") is not None]
+            require(content and len(stops) == len(metered) == 1 and content[-1] <= stops[0] <= metered[0],
+                    "invalid_stream_order")
+            usage = chunks[metered[0]]["usage"]
+        else:
+            usage = response.json()["usage"]
+        inp, out = usage["prompt_tokens"], usage["completion_tokens"]
+        require(all(type(n) is int and n > 0 for n in (inp, out)), "invalid_tokens")
+        cost = inp * price["input_micro_usd_per_token"] + out * price["output_micro_usd_per_token"]
+        ledger = self.get("/v1/usage", key)
+        require(ledger == self.get("/admin/usage?tenant_id=" + tenant, self.admin), "admin_ledger_mismatch")
+        rows = [r for r in ledger["items"] if r["request_id"] == rid]
+        require(len(rows) == 1, "missing_or_duplicate_charge")
+        expected = dict(tenant_id=tenant, key_id=credential["key_id"], route="/v1/chat/completions",
+                        parent_request_id=None, model=self.model, status="completed", input_tokens=inp,
+                        output_tokens=out, pricing_version=price["pricing_version"], cost_micro_usd=cost,
+                        reserved_micro_usd=0)
+        for field, value in expected.items():
+            require(rows[0][field] == value, "ledger_mismatch_" + field)
+        summary = ledger["summary"]
+        for field, delta in dict(requests=1, input_tokens=inp, output_tokens=out, used_tokens=inp+out,
+                                 cost_micro_usd=cost, balance_micro_usd=-cost, available_micro_usd=-cost).items():
+            require(summary[field] == before[field] + delta, "summary_mismatch_" + field)
+        require(summary["reserved_tokens"] == summary["reserved_micro_usd"] == 0, "hold_not_released")
+        return dict(stream=stream, input_tokens=inp, output_tokens=out, cost_micro_usd=cost)
+
     def check(self, ident, expected, test):
         row = dict(test_id=ident, expected=expected, passed=False, evidence={"source": "gateway HTTP"})
         try:
             row["actual"] = test()
             row["passed"] = True
+        except KeyError as exc:
+            row["actual"] = "missing_field_" + str(exc.args[0])
         except Exception as exc:
             row["actual"] = str(exc) if isinstance(exc, AssertionError) else type(exc).__name__
         self.rows.append(row)
@@ -98,19 +143,23 @@ class Checks:
                 ledger = usage(keys[0]["api_key"])
                 require({x["key_id"] for x in ledger["items"]} == {x["key_id"] for x in keys}, "wrong_keys")
                 require(all(x["tenant_id"] == tenant for x in ledger["items"]), "wrong_tenant")
-            probe = self.get("/v1/usage?tenant_id=" + b, ka)
-            require(all(x["tenant_id"] == a for x in probe["items"]), "query_leak")
-            return {"tenants": 2, "keys": 4, "attributed": 4}
+            for key, other in ((ka, b), (kb, a)):
+                for field in ("tenant_id", "user_id"):
+                    self.request("GET", f"/v1/usage?{field}={other}", key, expected=403)
+            return {"tenants": 2, "keys": 4, "attributed": 4, "override_http": 403}
 
         def storage():
             listing = self.get(f"/admin/tenants/{a}/keys", self.admin)
             require(ka not in json.dumps(listing) and all("api_key" not in row for row in listing["items"]), "unmasked_key")
             self.request("GET", "/admin/tenants", ka, expected=401)
+            self.request("PATCH", f"/admin/tenants/{b}", ka, {"status": "disabled"}, expected=401)
             return {"listing_masked": True, "admin_rejected": True}
 
         def rotation():
             old = alice[1]
             new = self.post("/admin/keys/" + old["key_id"] + "/rotate", {})
+            require(new["replaced_key_id"] == old["key_id"] and new["replaced_status"] == "revoked",
+                    "rotation_status")
             self.generate(old["api_key"], expected=401)
             self.generate(new["api_key"])
             require(new["key_id"] != old["key_id"] and any(row["key_id"] == old["key_id"] for row in usage(ka)["items"]), "rotation_history")
@@ -148,7 +197,8 @@ class Checks:
             with ThreadPoolExecutor(20) as pool:
                 codes = list(pool.map(lambda _: self.generate(key, expected=None, idem=idem).status_code, range(20)))
             expected = 409 if same else 402
-            require(codes.count(200) == 1 and codes.count(expected) == 19, "unexpected_burst_statuses")
+            require(codes.count(200) == 1 and codes.count(expected) == 19,
+                    f"unexpected_burst_statuses {dict(Counter(codes))}")
             if same:
                 self.generate(key, expected=409, idem=idem, max_tokens=51)
             ledger = usage(key)
@@ -184,14 +234,28 @@ class Checks:
             ledger = usage(key)
             require([x["cost_micro_usd"] for x in ledger["items"]] == [800, 500] and
                     len({x["pricing_version"] for x in ledger["items"]}) == 2, "history_changed")
+            versions = self.get("/admin/pricing", self.admin)["items"]
+            require([v["pricing_version"] for v in versions[1:3]] ==
+                    [x["pricing_version"] for x in ledger["items"]], "missing_rate_history")
+            for entry, rate in zip(ledger["items"], versions[1:3]):
+                require(entry["cost_micro_usd"] == entry["input_tokens"] * rate["input_micro_usd_per_token"] +
+                        entry["output_tokens"] * rate["output_micro_usd_per_token"], "historical_rate_mismatch")
             require(ledger["summary"]["cost_micro_usd"] == 1300 and
                     ledger["summary"]["balance_micro_usd"] == 98800, "summary_mismatch")
             return {"cost": 1300, "balance": 98800}
 
+        def metering():
+            calls = []
+            for stream in (True, False):
+                tenant = self.create("Reconcile")
+                calls.append(self.reconcile(tenant, self.issue(tenant), stream=stream))
+            return calls
+
         def live():
+            benchmark = self.generate(self.key)
+            require(any(x["request_id"] == benchmark.headers["x-request-id"] and x["status"] == "completed"
+                        for x in usage(self.key)["items"]), "missing_benchmark_charge")
             before = usage(kb)["summary"]
-            self.generate(ka, stream=True, stream_options={"include_usage": True})
-            self.generate(kb)
             task = {"task": "Where is order A20417? Return order_id, status and eta_days.",
                     "tool_data": {"orders": {"A20417": {"status": "shipped", "eta_days": 3}}}}
             token = secrets.token_hex(12)
@@ -205,7 +269,7 @@ class Checks:
             calls = [x for x in ledger["items"] if x["parent_request_id"] == rid]
             require(parent["cost_micro_usd"] == 0 and len(calls) == trace["usage"]["model_calls"] >= 2, "agent_ledger")
             require(sum(x["output_tokens"] for x in calls) == trace["usage"]["completion_tokens"], "agent_tokens")
-            require(usage(kb)["summary"]["requests"] == before["requests"]+1, "bob_ledger")
+            require(usage(kb)["summary"] == before, "bob_ledger")
             for key in (ka, kb):
                 rows = usage(key)
                 require(rows["summary"]["reserved_micro_usd"] == 0 and
@@ -217,6 +281,7 @@ class Checks:
         self.check("02_key_visibility", "masked list and denied ordinary admin access", storage)
         self.check("03_rotate", "new key works, history retained, old key rejected", rotation)
         self.check("04_revoke_expiry_disabled", "401,401,403 and no charges", rejected)
+        self.check("metering", "independent users, SSE and JSON usage match pricing and both ledgers", metering)
         if self.suite == "mock":
             self.check("05_billing", "500 each for SSE and non-stream", billing)
             self.check("06_idempotency", "one charge for 20 retries and conflict on changed body", lambda: burst(True))
@@ -224,7 +289,7 @@ class Checks:
             self.check("08_shared_quota", "402 and 429 with Retry-After across keys", quotas)
             self.check("11_pricing_credit", "immutable rates, one credit, reconciled totals", prices)
         else:
-            self.check("12_live", "two real users and an audited Agent tool round trip", live)
+            self.check("12_live", "benchmark charge and an audited Agent tool round trip", live)
 
 
 def main():
